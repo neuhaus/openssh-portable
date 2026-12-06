@@ -158,8 +158,8 @@ it received during an earlier SSH2_MSG_EXT_INFO with the later one.
 
 This key exchange method combines ML-KEM-1024 (FIPS 203) with X448
 (RFC 7748), using SHA-512 as the hash. It follows the construction of
-"mlkem768x25519-sha256" in draft-ietf-sshm-mlkem-hybrid-kex,
-substituting these primitives:
+"mlkem768x25519-sha256" in RFC 10042, substituting these
+primitives:
 
   - The client's SSH2_MSG_KEX_ECDH_INIT carries C_INIT, the
     concatenation of the 1568-byte ML-KEM-1024 encapsulation key and
