@@ -35,7 +35,8 @@
 #include <openssl/ec.h>
 #include <openssl/ecdsa.h>
 #include <openssl/evp.h>
-# if !defined(LIBRESSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER >= 0x30500000L
+# if !defined(LIBRESSL_VERSION_NUMBER) && !defined(OPENSSL_IS_BORINGSSL) && \
+    !defined(OPENSSL_IS_AWSLC) && OPENSSL_VERSION_NUMBER >= 0x30500000L
 #  define USE_MLKEM1024X448	/* ML-KEM-1024 is in OpenSSL >= 3.5 */
 # endif
 #else /* OPENSSL */

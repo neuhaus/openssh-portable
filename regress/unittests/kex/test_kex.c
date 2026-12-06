@@ -451,9 +451,11 @@ kex_tests(void)
 	do_kex("sntrup761x25519-sha512");
 # endif /* USE_SNTRUP761X25519 */
 # ifdef USE_MLKEM1024X448
-	do_kex(KEX_MLKEM1024X448_SHA512);
-	if (!test_is_benchmark())
-		mlkem1024x448_secret_tests();
+	if (kex_name_valid(KEX_MLKEM1024X448_SHA512)) {
+		do_kex(KEX_MLKEM1024X448_SHA512);
+		if (!test_is_benchmark())
+			mlkem1024x448_secret_tests();
+	}
 # endif /* USE_MLKEM1024X448 */
 #endif /* WITH_OPENSSL */
 }

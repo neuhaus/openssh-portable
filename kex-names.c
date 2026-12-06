@@ -32,6 +32,7 @@
 
 #ifdef WITH_OPENSSL
 #include <openssl/crypto.h>
+#include <openssl/err.h>
 #include <openssl/evp.h>
 #endif
 
@@ -107,11 +108,14 @@ kex_mlkem1024x448_available(void)
 
 	if (available != -1)
 		return available;
+	/* failed fetches must not leave errors for ssherr_libcrypto() */
+	ERR_set_mark();
 	kem = EVP_KEM_fetch(NULL, "ML-KEM-1024", NULL);
 	km = EVP_KEYMGMT_fetch(NULL, "ML-KEM-1024", NULL);
 	xkm = EVP_KEYMGMT_fetch(NULL, "X448", NULL);
 	xch = EVP_KEYEXCH_fetch(NULL, "X448", NULL);
 	available = kem != NULL && km != NULL && xkm != NULL && xch != NULL;
+	ERR_pop_to_mark();
 	EVP_KEM_free(kem);
 	EVP_KEYMGMT_free(km);
 	EVP_KEYMGMT_free(xkm);

@@ -271,6 +271,12 @@ out:
 	    sizeof(kex->sntrup761_client_key));
 	explicit_bzero(kex->mlkem768_client_key,
 	    sizeof(kex->mlkem768_client_key));
+#ifdef USE_MLKEM1024X448
+	EVP_PKEY_free(kex->mlkem1024_client_key);
+	kex->mlkem1024_client_key = NULL;
+	EVP_PKEY_free(kex->x448_client_key);
+	kex->x448_client_key = NULL;
+#endif
 	sshbuf_free(server_host_key_blob);
 	free(signature);
 	sshbuf_free(tmp);
