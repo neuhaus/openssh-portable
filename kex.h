@@ -34,6 +34,10 @@
 #include <openssl/dh.h>
 #include <openssl/ec.h>
 #include <openssl/ecdsa.h>
+#include <openssl/evp.h>
+# if !defined(LIBRESSL_VERSION_NUMBER) && OPENSSL_VERSION_NUMBER >= 0x30500000L
+#  define USE_MLKEM1024X448	/* ML-KEM-1024 is in OpenSSL >= 3.5 */
+# endif
 #else /* OPENSSL */
 #define BIGNUM		void
 #define DH		void
@@ -59,6 +63,7 @@
 #define	KEX_SNTRUP761X25519_SHA512_OLD	"sntrup761x25519-sha512@openssh.com"
 #define	KEX_MLKEM768X25519_SHA256	"mlkem768x25519-sha256"
 #define	KEX_MLKEM768NISTP256_SHA256	"mlkem768nistp256-sha256"
+#define	KEX_MLKEM1024X448_SHA512	"mlkem1024x448-sha512@neu.haus"
 
 #define COMP_NONE	0
 #define COMP_DELAYED	2
@@ -98,6 +103,7 @@ enum kex_exchange {
 	KEX_KEM_SNTRUP761X25519_SHA512,
 	KEX_KEM_MLKEM768X25519_SHA256,
 	KEX_KEM_MLKEM768ECDH_SHA256,
+	KEX_KEM_MLKEM1024X448_SHA512,
 	KEX_MAX
 };
 
@@ -186,6 +192,10 @@ struct kex {
 	u_char c25519_client_pubkey[CURVE25519_SIZE]; /* 25519 */
 	u_char sntrup761_client_key[crypto_kem_sntrup761_SECRETKEYBYTES]; /* KEM */
 	u_char mlkem768_client_key[crypto_kem_mlkem768_SECRETKEYBYTES]; /* KEM */
+#ifdef USE_MLKEM1024X448
+	EVP_PKEY *mlkem1024_client_key;	/* KEM */
+	EVP_PKEY *x448_client_key;	/* X448 */
+#endif
 	struct sshbuf *client_pub;
 };
 
@@ -268,6 +278,12 @@ int	 kex_kem_mlkem768ecdh_keypair(struct kex *);
 int	 kex_kem_mlkem768ecdh_enc(struct kex *, const struct sshbuf *,
     struct sshbuf **, struct sshbuf **);
 int	 kex_kem_mlkem768ecdh_dec(struct kex *, const struct sshbuf *,
+    struct sshbuf **);
+
+int	 kex_kem_mlkem1024x448_keypair(struct kex *);
+int	 kex_kem_mlkem1024x448_enc(struct kex *, const struct sshbuf *,
+    struct sshbuf **, struct sshbuf **);
+int	 kex_kem_mlkem1024x448_dec(struct kex *, const struct sshbuf *,
     struct sshbuf **);
 
 int	 kex_dh_keygen(struct kex *);

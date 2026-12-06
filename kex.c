@@ -769,6 +769,10 @@ kex_free(struct kex *kex)
 #ifdef WITH_OPENSSL
 	DH_free(kex->dh);
 	EC_KEY_free(kex->ec_client_key);
+#ifdef USE_MLKEM1024X448
+	EVP_PKEY_free(kex->mlkem1024_client_key);
+	EVP_PKEY_free(kex->x448_client_key);
+#endif
 #endif /* WITH_OPENSSL */
 	for (mode = 0; mode < MODE_MAX; mode++) {
 		kex_free_newkeys(kex->newkeys[mode]);

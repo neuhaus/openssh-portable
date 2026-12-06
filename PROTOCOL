@@ -154,6 +154,28 @@ SSH2_MSG_USERAUTH_REQUEST, regardless of whether it succeed or fails.
 The client SHOULD be prepared to update the server-sig-algs that
 it received during an earlier SSH2_MSG_EXT_INFO with the later one.
 
+1.11 transport: Hybrid key exchange "mlkem1024x448-sha512@neu.haus"
+
+This key exchange method combines ML-KEM-1024 (FIPS 203) with X448
+(RFC 7748), using SHA-512 as the hash. It follows the construction of
+"mlkem768x25519-sha256" in draft-ietf-sshm-mlkem-hybrid-kex,
+substituting these primitives:
+
+  - The client's SSH2_MSG_KEX_ECDH_INIT carries C_INIT, the
+    concatenation of the 1568-byte ML-KEM-1024 encapsulation key and
+    the client's 56-byte X448 public key.
+  - The server's SSH2_MSG_KEX_ECDH_REPLY carries S_REPLY, the
+    concatenation of the 1568-byte ML-KEM-1024 ciphertext and the
+    server's 56-byte X448 public key.
+  - The shared secret K is SHA-512(K_PQ || K_CL), where K_PQ is the
+    32-byte ML-KEM shared secret and K_CL is the 56-byte X448 shared
+    secret, and is encoded as a string. An all-zero K_CL is rejected
+    (RFC 7748 section 6.2).
+
+The exchange hash is computed as for the other hybrid methods, using
+SHA-512. This method is only available when OpenSSH is built with
+OpenSSL 3.5 or later.
+
 2. Connection protocol changes
 
 2.1. connection: Channel write close extension "eow@openssh.com"
