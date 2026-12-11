@@ -313,6 +313,9 @@ keygrab_ssh2(con *c)
 	c->c_ssh->kex->kex[KEX_KEM_SNTRUP761X25519_SHA512] = kex_gen_client;
 	c->c_ssh->kex->kex[KEX_KEM_MLKEM768X25519_SHA256] = kex_gen_client;
 	c->c_ssh->kex->kex[KEX_KEM_MLKEM768ECDH_SHA256] = kex_gen_client;
+#ifdef USE_MLKEM1024X448
+	c->c_ssh->kex->kex[KEX_KEM_MLKEM1024X448_SHA512] = kex_gen_client;
+#endif
 	ssh_set_verify_host_key_callback(c->c_ssh, key_print_wrapper);
 	/* The key exchange itself is driven from the event loop by conkex() */
 	c->c_status = CS_KEX;
