@@ -27,7 +27,7 @@ SRCS+=	smult_curve25519_ref.c
 SRCS+=	kexgen.c
 SRCS+=	kexsntrup761x25519.c
 SRCS+=	kexmlkem768x25519.c
-SRCS+=	kexmlkem768ecdh.c
+SRCS+=	kexmlkem768ecdh.c kexmlkem1024x448.c
 SRCS+=	sntrup761.c
 SRCS+=	utf8.c
 

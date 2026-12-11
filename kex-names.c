@@ -32,6 +32,7 @@
 
 #ifdef WITH_OPENSSL
 #include <openssl/crypto.h>
+#include <openssl/err.h>
 #include <openssl/evp.h>
 #endif
 
@@ -69,6 +70,10 @@ static const struct kexalg kexalgs[] = {
 	    SSH_DIGEST_SHA512, KEX_NOT_PQ },
 	{ KEX_MLKEM768NISTP256_SHA256, KEX_KEM_MLKEM768ECDH_SHA256,
 	    NID_X9_62_prime256v1, SSH_DIGEST_SHA256, KEX_IS_PQ },
+#ifdef USE_MLKEM1024X448
+	{ KEX_MLKEM1024X448_SHA512, KEX_KEM_MLKEM1024X448_SHA512, 0,
+	    SSH_DIGEST_SHA512, KEX_IS_PQ },
+#endif
 #endif /* WITH_OPENSSL */
 #if defined(HAVE_EVP_SHA256) || !defined(WITH_OPENSSL)
 	{ KEX_CURVE25519_SHA256, KEX_C25519_SHA256, 0, SSH_DIGEST_SHA256, KEX_NOT_PQ },
@@ -87,6 +92,48 @@ static const struct kexalg kexalgs[] = {
 	{ NULL, 0, -1, -1, 0 },
 };
 
+#ifdef USE_MLKEM1024X448
+/*
+ * USE_MLKEM1024X448 is decided from the OpenSSL headers, but the runtime
+ * libcrypto may be an older 3.x or have a provider set without ML-KEM.
+ * Only offer the method if it can actually be used.
+ */
+static int
+kex_mlkem1024x448_available(void)
+{
+	static int available = -1;
+	EVP_KEM *kem;
+	EVP_KEYMGMT *km, *xkm;
+	EVP_KEYEXCH *xch;
+
+	if (available != -1)
+		return available;
+	/* failed fetches must not leave errors for ssherr_libcrypto() */
+	ERR_set_mark();
+	kem = EVP_KEM_fetch(NULL, "ML-KEM-1024", NULL);
+	km = EVP_KEYMGMT_fetch(NULL, "ML-KEM-1024", NULL);
+	xkm = EVP_KEYMGMT_fetch(NULL, "X448", NULL);
+	xch = EVP_KEYEXCH_fetch(NULL, "X448", NULL);
+	available = kem != NULL && km != NULL && xkm != NULL && xch != NULL;
+	ERR_pop_to_mark();
+	EVP_KEM_free(kem);
+	EVP_KEYMGMT_free(km);
+	EVP_KEYMGMT_free(xkm);
+	EVP_KEYEXCH_free(xch);
+	return available;
+}
+#endif /* USE_MLKEM1024X448 */
+
+static int
+kex_alg_available(const struct kexalg *k)
+{
+#ifdef USE_MLKEM1024X448
+	if (k->type == KEX_KEM_MLKEM1024X448_SHA512)
+		return kex_mlkem1024x448_available();
+#endif
+	return 1;
+}
+
 char *
 kex_alg_list(char sep)
 {
@@ -94,8 +141,10 @@ kex_alg_list(char sep)
 	const struct kexalg *k;
 	char sep_str[2] = {sep, '\0'};
 
-	for (k = kexalgs; k->name != NULL; k++)
-		xextendf(&ret, sep_str, "%s", k->name);
+	for (k = kexalgs; k->name != NULL; k++) {
+		if (kex_alg_available(k))
+			xextendf(&ret, sep_str, "%s", k->name);
+	}
 
 	return ret;
 }
@@ -107,7 +156,7 @@ kex_alg_by_name(const char *name)
 
 	for (k = kexalgs; k->name != NULL; k++) {
 		if (strcmp(k->name, name) == 0)
-			return k;
+			return kex_alg_available(k) ? k : NULL;
 	}
 	return NULL;
 }

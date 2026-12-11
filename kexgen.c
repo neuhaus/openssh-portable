@@ -116,6 +116,11 @@ kex_gen_client(struct ssh *ssh)
 	case KEX_KEM_MLKEM768ECDH_SHA256:
 		r = kex_kem_mlkem768ecdh_keypair(kex);
 		break;
+#ifdef USE_MLKEM1024X448
+	case KEX_KEM_MLKEM1024X448_SHA512:
+		r = kex_kem_mlkem1024x448_keypair(kex);
+		break;
+#endif
 #endif /* WITH_OPENSSL */
 	case KEX_C25519_SHA256:
 		r = kex_c25519_keypair(kex);
@@ -195,6 +200,12 @@ input_kex_gen_reply(int type, uint32_t seq, struct ssh *ssh)
 		r = kex_kem_mlkem768ecdh_dec(kex, server_blob,
 		    &shared_secret);
 		break;
+#ifdef USE_MLKEM1024X448
+	case KEX_KEM_MLKEM1024X448_SHA512:
+		r = kex_kem_mlkem1024x448_dec(kex, server_blob,
+		    &shared_secret);
+		break;
+#endif
 #endif /* WITH_OPENSSL */
 	case KEX_C25519_SHA256:
 		r = kex_c25519_dec(kex, server_blob, &shared_secret);
@@ -260,6 +271,12 @@ out:
 	    sizeof(kex->sntrup761_client_key));
 	explicit_bzero(kex->mlkem768_client_key,
 	    sizeof(kex->mlkem768_client_key));
+#ifdef USE_MLKEM1024X448
+	EVP_PKEY_free(kex->mlkem1024_client_key);
+	kex->mlkem1024_client_key = NULL;
+	EVP_PKEY_free(kex->x448_client_key);
+	kex->x448_client_key = NULL;
+#endif
 	sshbuf_free(server_host_key_blob);
 	free(signature);
 	sshbuf_free(tmp);
@@ -322,6 +339,12 @@ input_kex_gen_init(int type, uint32_t seq, struct ssh *ssh)
 		r = kex_kem_mlkem768ecdh_enc(kex, client_pubkey,
 		    &server_pubkey, &shared_secret);
 		break;
+#ifdef USE_MLKEM1024X448
+	case KEX_KEM_MLKEM1024X448_SHA512:
+		r = kex_kem_mlkem1024x448_enc(kex, client_pubkey,
+		    &server_pubkey, &shared_secret);
+		break;
+#endif
 #endif /* WITH_OPENSSL */
 	case KEX_C25519_SHA256:
 		r = kex_c25519_enc(kex, client_pubkey, &server_pubkey,
